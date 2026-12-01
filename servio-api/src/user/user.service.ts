@@ -1,0 +1,34 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { User } from './schema/user.schema.js';
+import { Model } from 'mongoose';
+import { ICreateUser } from './types/create-user.js';
+
+@Injectable()
+export class UserService {
+  constructor(
+    @InjectModel(User.name)
+    private readonly userModel: Model<User>,
+  ) {}
+
+  async createUser(body: ICreateUser) {
+    return await this.userModel.create(body);
+  }
+
+  async findUserByEmail(email: string) {
+    const user = await this.userModel.findOne({ email }).exec();
+    return user;
+  }
+  async saveRefreshToken(userId: string, refreshToken: string) {
+    return await this.userModel.findOneAndUpdate(
+      { _id: userId },
+      { refreshToken },
+    );
+  }
+  async revokeRefreshTokenHash(userId: string, refreshToken: string) {
+    return await this.userModel.findOneAndUpdate(
+      { _id: userId, refreshToken },
+      { $set: { refreshToken: null } },
+    );
+  }
+}

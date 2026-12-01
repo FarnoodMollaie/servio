@@ -1,0 +1,15 @@
+{
+  "name": "servio",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Servio restaurant management monorepo",
+  "scripts": {
+    "setup": "yarn --cwd servio-api install && yarn --cwd servio-web install",
+    "dev:api": "yarn --cwd servio-api start:dev",
+    "dev:web": "yarn --cwd servio-web dev",
+    "build:web": "yarn --cwd servio-web build",
+    "test:web": "yarn --cwd servio-web test:e2e"
+  },
+  "engines": { "node": ">=22.12.0" },
+  "packageManager": "yarn@1.22.22"
+}
