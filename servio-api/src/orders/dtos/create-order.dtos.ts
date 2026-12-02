@@ -1,8 +1,15 @@
-import { IsArray, IsNotEmpty } from 'class-validator';
-import { IMenuItems } from '../../menu/types/menu-types.js';
+import {
+  ArrayMinSize,
+  IsArray,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import { OrderItemDto } from './order-item.dto.js';
 
 export class createOrder {
-  @IsNotEmpty()
   @IsArray()
-  orderItems: IMenuItems[];
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => OrderItemDto)
+  orderItems!: OrderItemDto[];
 }

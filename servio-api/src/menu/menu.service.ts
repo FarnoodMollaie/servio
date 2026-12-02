@@ -14,6 +14,13 @@ export class MenuService {
   async getMenuItems() {
     return await this.menuModel.find().exec();
   }
+  async findByIds(ids: string[]) {
+    return this.menuModel
+      .find({
+        _id: { $in: ids },
+      })
+      .exec();
+  }
   async createMenuItem(body: createMenuItem) {
     const menuItem = await this.menuModel.create(body);
     return menuItem;

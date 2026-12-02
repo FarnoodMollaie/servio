@@ -12,5 +12,6 @@ import { Menu, menuSchema } from './schema/menu.schema.js';
   ],
   controllers: [MenuController],
   providers: [MenuService],
+  exports: [MenuService],
 })
 export class MenuModule {}

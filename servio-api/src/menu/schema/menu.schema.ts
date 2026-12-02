@@ -6,6 +6,8 @@ export class Menu {
   title: string;
   @Prop({ required: true })
   price: number;
+  @Prop({ required: true })
+  description: string;
 }
 
 export const menuSchema = SchemaFactory.createForClass(Menu);

@@ -5,6 +5,9 @@ export class createMenuItem {
   @IsString()
   title: string;
   @IsNotEmpty()
+  @IsString()
+  description: string;
+  @IsNotEmpty()
   @IsNumber()
   price: number;
 }

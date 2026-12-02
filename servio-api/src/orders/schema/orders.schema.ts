@@ -1,10 +1,37 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { IMenuItems } from '../../menu/types/menu-types.js';
+import { Types } from 'mongoose';
+
+@Schema()
+export class OrderItem {
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Menu',
+    required: true,
+  })
+  menuItemId!: Types.ObjectId;
+
+  @Prop({ required: true })
+  title!: string;
+
+  @Prop({ required: true })
+  unitPrice!: number;
+
+  @Prop({ required: true, min: 1 })
+  quantity!: number;
+}
+
+export const OrderItemSchema = SchemaFactory.createForClass(OrderItem);
 
 @Schema({ timestamps: true })
 export class Orders {
+  @Prop({ type: [OrderItemSchema], required: true })
+  orderItems!: OrderItem[];
+
+  @Prop({ default: false })
+  completed!: boolean;
+
   @Prop({ required: true })
-  orderItems: IMenuItems[];
+  totalPrice!: number;
 }
 
-export const ordersSchema = SchemaFactory.createForClass(Orders);
+export const OrderSchema = SchemaFactory.createForClass(Orders);
