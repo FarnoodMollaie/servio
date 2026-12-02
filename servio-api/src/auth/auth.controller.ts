@@ -15,6 +15,9 @@ import type { Response, Request } from 'express';
 import { clearAuthCookies, setAuthCookies } from './utils/auth-Cookies.js';
 import { currentUser } from './decorators/current-user.decorator.js';
 import { AuthGuard } from './guards/auth.guard.js';
+import { RolesGuard } from './guards/roles.guard.js';
+import { Roles } from './decorators/roles.decorator.js';
+import { Roles as UserRole } from '../user/enums/roles.enum.js';
 
 @Controller('auth')
 export class AuthController {
@@ -24,6 +27,8 @@ export class AuthController {
   me(@currentUser('sub') userId: string) {
     return this.authService.me(userId);
   }
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   @Post('register')
   register(@Body() body: CreateUser) {
     return this.authService.register(body);

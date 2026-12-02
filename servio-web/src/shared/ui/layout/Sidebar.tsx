@@ -5,7 +5,7 @@ import {
   ReceiptLongRounded,
   RestaurantMenuRounded,
   OpenInNewRounded,
-  RestaurantRounded,
+  Person2Rounded,
 } from "@mui/icons-material";
 import { Link, NavLink } from "react-router-dom";
 import type { User } from "../../../features/auth/types/auth.types";
@@ -37,6 +37,15 @@ export default function Sidebar({
           },
         ]
       : []),
+    ...(user.role === "admin"
+      ? [
+          {
+            to: route.userManagementPath,
+            title: "User management",
+            icon: <Person2Rounded />,
+          },
+        ]
+      : []),
   ];
   return (
     <aside className="sidebar-inner">
@@ -47,15 +56,7 @@ export default function Sidebar({
       >
         <Brand />
       </Link>
-      <div className="restaurant-switch">
-        <span className="restaurant-avatar">
-          <RestaurantRounded fontSize="small" />
-        </span>
-        <div>
-          <strong>Your restaurant</strong>
-          <span>Restaurant workspace</span>
-        </div>
-      </div>
+
       <p className="nav-caption">WORKSPACE</p>
       <nav aria-label="Workspace navigation">
         {links.map((link) => (

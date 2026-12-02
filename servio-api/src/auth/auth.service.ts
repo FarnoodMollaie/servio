@@ -6,6 +6,7 @@ import { JwtService } from '@nestjs/jwt';
 import { createHash, randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { Roles } from '../user/enums/roles.enum.js';
+import { UserStatus } from '../user/enums/user-status.enum.js';
 
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
@@ -48,15 +49,26 @@ export class AuthService {
   async register(body: ICreateUser) {
     const { password } = body;
     const hashedPassword = await bcrypt.hash(password, 12);
-    return await this.userService.createUser({
+    const user = await this.userService.createUser({
       ...body,
       password: hashedPassword,
+      status: UserStatus.ACTIVE,
     });
+    return {
+      _id: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      role: user.role,
+      status: UserStatus.ACTIVE,
+    };
   }
   async login(body: { email: string; password: string }) {
     const { email, password } = body;
 
-    const user = await this.userService.findUserByEmail(email);
+    const user = await this.userService.findUserByEmail(
+      email.trim().toLowerCase(),
+    );
     if (!user) throw new UnauthorizedException('Invalid Credentials!');
 
     const matched = await bcrypt.compare(password, user.password);
@@ -123,7 +135,7 @@ export class AuthService {
       user.email,
       user.role,
     );
-       const updatedUser = await this.userService.rotateRefreshTokenHash(
+    const updatedUser = await this.userService.rotateRefreshTokenHash(
       user._id.toString(),
       hashToken(refreshToken),
       hashToken(tokens.refreshToken),

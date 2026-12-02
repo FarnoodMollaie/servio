@@ -4,12 +4,22 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 let counter = 100;
 let menu = [];
 let orders = [];
+let users = [];
 const secret = "isolated-browser-test-key";
 function id() {
   return (++counter).toString(16).padStart(24, "0");
 }
 function reset() {
   const now = new Date().toISOString();
+  users = ["admin", "staff"].map((role) => ({
+    _id: id(),
+    firstName: "Test",
+    lastName: role,
+    email: `${role}@servio.test`,
+    role,
+    password: "test-password",
+    createdAt: now,
+  }));
   menu = [
     {
       _id: id(),
@@ -47,12 +57,12 @@ function reset() {
   ];
 }
 reset();
-function token(role) {
+function token(account) {
   const data = Buffer.from(
     JSON.stringify({
-      sub: "test-user",
-      email: `${role}@servio.test`,
-      role,
+      sub: account._id,
+      email: account.email,
+      role: account.role,
       type: "access",
       exp: Math.floor(Date.now() / 1000) + 900,
     }),
@@ -105,17 +115,16 @@ createServer(async (req, res) => {
     return send(200, {});
   }
   if (url.pathname === "/auth/login") {
-    if (
-      body.password !== "test-password" ||
-      !["admin@servio.test", "staff@servio.test"].includes(body.email)
-    )
-      return send(401, { message: "Invalid Credentials!" });
+    const account = users.find(
+      (item) => item.email === body.email && item.password === body.password,
+    );
+    if (!account) return send(401, { message: "Invalid Credentials!" });
     return send(
       200,
       { message: "Logged in successfully!" },
       {
         "Set-Cookie": [
-          `access_token=${token(body.email.startsWith("admin") ? "admin" : "staff")}; Path=/; HttpOnly; SameSite=Lax`,
+          `access_token=${token(account)}; Path=/; HttpOnly; SameSite=Lax`,
           "refresh_token=test-refresh; Path=/auth; HttpOnly; SameSite=Lax",
         ],
       },
@@ -133,6 +142,28 @@ createServer(async (req, res) => {
       },
     );
   const currentUser = user(req.headers.cookie);
+  if (url.pathname === "/users" || url.pathname === "/auth/register") {
+    if (!currentUser) return send(401, { message: "Authentication required" });
+    if (currentUser.role !== "admin")
+      return send(403, { message: "Forbidden" });
+    const publicUser = ({ password: _password, ...account }) => account;
+    if (url.pathname === "/users" && req.method === "GET")
+      return send(200, users.map(publicUser).reverse());
+    if (url.pathname === "/auth/register" && req.method === "POST") {
+      if (users.some((account) => account.email === body.email))
+        return send(409, {
+          message: "A user with this email address already exists.",
+        });
+      const account = {
+        _id: id(),
+        ...body,
+        createdAt: new Date().toISOString(),
+      };
+      users.push(account);
+      return send(201, publicUser(account));
+    }
+    return send(404, { message: "Not found" });
+  }
   if (url.pathname === "/auth/me" && req.method === "GET")
     return currentUser
       ? send(200, {

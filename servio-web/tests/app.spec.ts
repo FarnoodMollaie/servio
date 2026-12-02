@@ -16,6 +16,188 @@ async function login(page: Page, role = "admin") {
 test.beforeEach(async ({ request }) => {
   await request.post("http://127.0.0.1:4311/__reset");
 });
+
+test("admin can validate, create, search, and filter users without losing their session", async ({
+  page,
+}) => {
+  await login(page);
+  await page
+    .getByRole("link", { name: "User management", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "User management" }),
+  ).toBeVisible();
+  const rows = page
+    .getByRole("table", { name: "Users", exact: true })
+    .locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: "admin@servio.test" })).toContainText(
+    "You",
+  );
+  await page.getByRole("button", { name: "Add user", exact: true }).click();
+  const form = page.getByRole("dialog");
+  await form.getByRole("button", { name: "Create user", exact: true }).click();
+  await expect(form.getByText("Enter a first name.")).toBeVisible();
+  await expect(form.getByText("Enter a last name.")).toBeVisible();
+  await expect(form.getByText("Enter a valid email address.")).toBeVisible();
+  await expect(form.getByText("Use at least 8 characters.")).toBeVisible();
+  await form.getByLabel("First name").fill(" Sam ");
+  await form.getByLabel("Last name").fill(" Green ");
+  await form.getByLabel("Email address").fill("SAM@SERVIO.TEST");
+  await form
+    .getByLabel(/^Password/)
+    .first()
+    .fill("a-new-password");
+  await form.getByRole("button", { name: "Show password" }).click();
+  await expect(form.getByLabel(/^Password/).first()).toHaveAttribute(
+    "type",
+    "text",
+  );
+  const created = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && request.url().endsWith("/auth/register"),
+  );
+  await form.getByRole("button", { name: "Create user", exact: true }).click();
+  expect((await created).postDataJSON()).toEqual({
+    firstName: "Sam",
+    lastName: "Green",
+    email: "sam@servio.test",
+    password: "a-new-password",
+    role: "staff",
+  });
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole("alert")).toContainText(
+    "User added successfully.",
+  );
+  await expect(rows).toHaveCount(3);
+  await expect(rows.filter({ hasText: "sam@servio.test" })).toContainText(
+    "Sam Green",
+  );
+  await expect(rows.filter({ hasText: "sam@servio.test" })).toContainText(
+    "Staff",
+  );
+  await page.getByRole("textbox", { name: "Search users" }).fill("sam green");
+  await expect(rows).toHaveCount(1);
+  await page
+    .getByRole("textbox", { name: "Search users" })
+    .fill("nothing-matches");
+  await expect(page.getByText("No users found", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(rows).toHaveCount(3);
+  await page.getByRole("combobox", { name: "Filter users by role" }).click();
+  await page.getByRole("option", { name: "Admin", exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Filter users by role" }).click();
+  await page.getByRole("option", { name: "All roles" }).click();
+  await page.reload();
+  await expect(rows).toHaveCount(3);
+  await page.screenshot({
+    path: "test-results/user-management.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "test-results/user-management-mobile.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Add user", exact: true }).click();
+  await form.getByLabel("First name").fill("Alex");
+  await form.getByLabel("Last name").fill("Stone");
+  await form.getByLabel("Email address").fill("sam@servio.test");
+  await form
+    .getByLabel(/^Password/)
+    .first()
+    .fill("a-new-password");
+  await form.getByRole("button", { name: "Create user", exact: true }).click();
+  await expect(form.getByRole("alert")).toContainText(
+    "A user with this email address already exists.",
+  );
+  await expect(form.getByLabel("First name")).toHaveValue("Alex");
+  await form.getByLabel("Email address").fill("alex@servio.test");
+  await form.getByRole("combobox", { name: "Role" }).click();
+  await page.getByRole("option", { name: "Admin", exact: true }).click();
+  await form.getByRole("button", { name: "Create user", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  await expect(rows.filter({ hasText: "alex@servio.test" })).toContainText(
+    "Admin",
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByLabel("Email address").fill("sam@servio.test");
+  await page
+    .getByLabel(/^Password/)
+    .first()
+    .fill("a-new-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/orders$/);
+});
+
+test("user list failures can be retried and an empty list can add a user", async ({
+  page,
+}) => {
+  await login(page);
+  await page.route("http://127.0.0.1:4311/users", (route) =>
+    route.fulfill({
+      status: 503,
+      headers: {
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5174",
+        "Access-Control-Allow-Credentials": "true",
+      },
+      json: { message: "User list temporarily unavailable." },
+    }),
+  );
+  await page.goto("/app/user-management");
+  await expect(page.getByRole("alert")).toContainText(
+    "User list temporarily unavailable.",
+  );
+  await page.unroute("http://127.0.0.1:4311/users");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(
+    page.getByRole("table", { name: "Users", exact: true }).locator("tbody tr"),
+  ).toHaveCount(2);
+  await page.route("http://127.0.0.1:4311/users", (route) =>
+    route.fulfill({
+      headers: {
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5174",
+        "Access-Control-Allow-Credentials": "true",
+      },
+      json: [],
+    }),
+  );
+  await page.reload();
+  await expect(page.getByText("Bring your team together")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Add user", exact: true })
+    .last()
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("staff cannot open user management or call user-management endpoints", async ({
+  page,
+}) => {
+  await login(page, "staff");
+  await expect(
+    page.getByRole("link", { name: "User management", exact: true }),
+  ).toHaveCount(0);
+  await page.goto("/app/user-management");
+  await expect(page).toHaveURL(/\/app\/orders$/);
+  expect((await page.request.get("http://127.0.0.1:4311/users")).status()).toBe(
+    403,
+  );
+  expect(
+    (
+      await page.request.post("http://127.0.0.1:4311/auth/register", {
+        data: {},
+      })
+    ).status(),
+  ).toBe(403);
+});
 test("public menu supports search, price sorting, mobile layout, and unavailable API", async ({
   page,
 }) => {

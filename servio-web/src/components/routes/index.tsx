@@ -8,6 +8,9 @@ import ProtectedRoute, {
 import RouteBoundary from "./RouteBoundary";
 import Layout from "../../shared/ui/layout";
 import NotFound from "../../shared/ui/notFound";
+const UserManagement = lazy(
+  () => import("../../features/users/pages/UserManagement"),
+);
 const PublicMenu = lazy(() => import("../../features/menu/pages/PublicMenu"));
 const Login = lazy(() => import("../../features/auth/login"));
 const Dashboard = lazy(() => import("../../features/dashboard"));
@@ -36,6 +39,10 @@ export const router = createBrowserRouter([
                 children: [
                   { path: route.dashboardPath, element: <Dashboard /> },
                   { path: route.menuPath, element: <MenuManagement /> },
+                  {
+                    path: route.userManagementPath,
+                    element: <UserManagement />,
+                  },
                 ],
               },
             ],

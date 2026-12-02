@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 interface Props {
   title: ReactNode;
-  subtitle: string;
-  eyebrow: string;
+  subtitle?: string;
+  eyebrow?: string;
   children?: ReactNode;
 }
 export default function PanelPageHeader({

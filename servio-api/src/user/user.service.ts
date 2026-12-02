@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from './schema/user.schema.js';
 import { Model } from 'mongoose';
@@ -12,7 +16,29 @@ export class UserService {
   ) {}
 
   async createUser(body: ICreateUser) {
-    return await this.userModel.create(body);
+    try {
+      return await this.userModel.create(body);
+    } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 11000
+      ) {
+        throw new ConflictException(
+          'A user with this email address already exists.',
+        );
+      }
+      throw error;
+    }
+  }
+  async getAllUsers() {
+    return this.userModel
+      .find()
+      .select('_id firstName lastName email role createdAt')
+      .sort({ createdAt: -1, _id: -1 })
+      .lean()
+      .exec();
   }
   async findUserById(id: string) {
     const user = await this.userModel

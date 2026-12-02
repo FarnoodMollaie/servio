@@ -19,6 +19,7 @@ export default function Topbar({ user, onOpenNavigation, logout }: Props) {
       [route.dashboardPath]: "Overview",
       [route.ordersPath]: "Orders",
       [route.menuPath]: "Menu management",
+      [route.userManagementPath]: "User management",
     }[location.pathname] ?? "Workspace";
   return (
     <header className="topbar">
