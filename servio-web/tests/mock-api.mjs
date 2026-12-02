@@ -14,6 +14,7 @@ function reset() {
     {
       _id: id(),
       title: "Garden salad",
+      description: "Seasonal greens and house dressing",
       price: 12,
       createdAt: now,
       updatedAt: now,
@@ -21,6 +22,7 @@ function reset() {
     {
       _id: id(),
       title: "Grilled chicken",
+      description: "Grilled chicken with roasted vegetables",
       price: 24,
       createdAt: now,
       updatedAt: now,
@@ -29,9 +31,15 @@ function reset() {
   orders = [
     {
       _id: id(),
+      completed: false,
+      totalPrice: 18,
       orderItems: [
-        { title: "Garden salad", price: 9 },
-        { title: "Garden salad", price: 9 },
+        {
+          menuItemId: menu[0]._id,
+          title: "Garden salad",
+          unitPrice: 9,
+          quantity: 2,
+        },
       ],
       createdAt: now,
       updatedAt: now,
@@ -125,7 +133,54 @@ createServer(async (req, res) => {
     return send(403, { message: "Forbidden" });
   if (req.method === "POST") {
     const now = new Date().toISOString();
-    const item = { _id: id(), ...body, createdAt: now, updatedAt: now };
+    let saved = body;
+    if (url.pathname === "/menu") {
+      if (
+        typeof body.description !== "string" ||
+        !body.description.trim() ||
+        Object.keys(body).some(
+          (key) => !["title", "price", "description"].includes(key),
+        )
+      )
+        return send(400, {
+          message: "A title, price, and description are required.",
+        });
+    } else {
+      if (
+        !Array.isArray(body.orderItems) ||
+        !body.orderItems.length ||
+        Object.keys(body).some((key) => key !== "orderItems")
+      )
+        return send(400, { message: "Invalid order input." });
+      const snapshots = [];
+      for (const requested of body.orderItems) {
+        if (
+          Object.keys(requested).some(
+            (key) => !["menuItemId", "quantity"].includes(key),
+          ) ||
+          !Number.isInteger(requested.quantity) ||
+          requested.quantity < 1
+        )
+          return send(400, { message: "Use menuItemId and quantity." });
+        const source = menu.find((item) => item._id === requested.menuItemId);
+        if (!source) return send(400, { message: "Menu item not found." });
+        snapshots.push({
+          menuItemId: source._id,
+          title: source.title,
+          unitPrice: source.price,
+          quantity: requested.quantity,
+        });
+      }
+      saved = {
+        orderItems: snapshots,
+        totalPrice: snapshots.reduce(
+          (sum, item) => sum + item.unitPrice * item.quantity,
+          0,
+        ),
+        completed: false,
+      };
+    }
+    const item = { _id: id(), ...saved, createdAt: now, updatedAt: now };
     collection.push(item);
     return send(201, item);
   }

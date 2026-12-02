@@ -1,0 +1,38 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #204333;
+  font-family: Manrope, sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -1.7px;
+  line-height: 1;
+}
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 36px;
+  border-radius: 10px 10px 13px 10px;
+  background: #237a57;
+  color: white;
+  transform: rotate(-5deg);
+}
+.brand-icon svg {
+  transform: rotate(5deg);
+}
+.brand-dot {
+  margin-left: -9px;
+  color: #d3a66d;
+}
+.brand-light {
+  color: white;
+}
+.brand-light .brand-icon {
+  background: #ffffff20;
+}
+.brand-link {
+  display: inline-flex;
+  width: fit-content;
+}

@@ -1,0 +1,32 @@
+.empty-state {
+  min-height: 240px;
+  padding: 35px 25px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.empty-icon {
+  width: 45px;
+  height: 45px;
+  border-radius: 14px;
+  background: #f0f5ef;
+  display: grid;
+  place-items: center;
+  color: #8aa087;
+  margin-bottom: 12px;
+}
+.empty-state h3 {
+  font-family: Manrope, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.empty-state p {
+  font-size: 13px;
+  color: #929b94;
+  line-height: 1.8;
+  margin: 0 0 16px;
+  max-width: 300px;
+}

@@ -22,7 +22,7 @@ export default defineConfig({
     {
       command: process.env.SERVIO_TEST_PRODUCTION
         ? "yarn start"
-        : "yarn dev --host 127.0.0.1 --port 5174",
+        : "yarn dev --host 127.0.0.1 --port 5174 --bypass-lock",
       port: 5174,
       env: {
         API_TARGET: "http://127.0.0.1:4311",

@@ -1,0 +1,117 @@
+.menu-summary-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #ecf4ed;
+  border: 1px solid #dfece0;
+  border-radius: 12px;
+  padding: 22px 24px;
+  margin-bottom: 25px;
+}
+.menu-banner-icon {
+  display: grid;
+  place-items: center;
+  background: #dbeade;
+  color: #56825e;
+  border-radius: 12px;
+  height: 48px;
+  width: 48px;
+  flex-shrink: 0;
+}
+.menu-summary-banner strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: #3f6749;
+}
+.menu-summary-banner p {
+  font-size: 12px;
+  color: #7a9480;
+  margin: 5px 0 0;
+  line-height: 1.7;
+}
+.menu-published-label {
+  margin-left: auto;
+  border: 1px solid #cbdfcc;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  color: #63916b;
+  white-space: nowrap;
+}
+.result-count {
+  font-size: 12px;
+  color: #9ba69c;
+}
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 24px;
+}
+.menu-item-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  border: 1px solid #e6ece5;
+  border-radius: 10px;
+  padding: 20px 17px;
+}
+.dish-icon {
+  width: 53px;
+  height: 58px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.dish-color-0 {
+  background: #eef3e8;
+  color: #8caa76;
+}
+.dish-color-1 {
+  background: #fbf1e5;
+  color: #c7a477;
+}
+.dish-color-2 {
+  background: #eaf2f2;
+  color: #83a5a1;
+}
+.dish-color-3 {
+  background: #f3eef5;
+  color: #ad92b8;
+}
+.menu-item-info {
+  min-width: 0;
+  flex: 1;
+}
+.menu-item-info h2 {
+  font-size: 14px;
+  margin: 1px 0 7px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.menu-item-info p {
+  font-size: 16px;
+  color: #327250;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.menu-item-info > span {
+  font-size: 10px;
+  color: #a2aaa3;
+}
+.menu-item-actions {
+  display: flex;
+  flex-shrink: 0;
+}
+.menu-item-actions .MuiIconButton-root {
+  color: #9ba79c;
+}
+
+.menu-item-info .menu-item-description {
+  font-size: 0.8rem;
+  color: #748079;
+  font-weight: 400;
+  line-height: 1.6;
+  margin-bottom: 0.7rem;
+}

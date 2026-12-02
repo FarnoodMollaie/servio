@@ -20,13 +20,13 @@ Open <http://localhost:5173>. Start the existing NestJS API separately. There is
 
 ## Pages and access
 
-| Route            | Access          | Features                                                                                                  |
-| ---------------- | --------------- | --------------------------------------------------------------------------------------------------------- |
-| `/` or `/menu`   | Public          | Live menu, search, price sorting, mobile layout                                                           |
-| `/login`         | Public          | Validated email/password sign-in                                                                          |
-| `/app/dashboard` | Admin           | 7/30/90-day order metrics, period comparisons, daily value/count chart, item popularity, recent orders    |
-| `/app/menu`      | Admin           | Create, edit, search, sort, and delete menu items                                                         |
-| `/app/orders`    | Admin and staff | Create/edit orders, quantities, search, date filters, sorting, pagination, CSV export, confirmed deletion |
+| Route            | Access          | Features                                                                                                   |
+| ---------------- | --------------- | ---------------------------------------------------------------------------------------------------------- |
+| `/` or `/menu`   | Public          | Live menu, search, price sorting, mobile layout                                                            |
+| `/login`         | Public          | Validated email/password sign-in                                                                           |
+| `/app/dashboard` | Admin           | 7/30/90-day order metrics, period comparisons, daily value/count chart, item popularity, recent orders     |
+| `/app/menu`      | Admin           | Create, edit, search, sort, and delete menu items                                                          |
+| `/app/orders`    | Admin and staff | Create orders with quantities, view saved items, update completion, search/filter/sort, CSV export, delete |
 
 Staff are redirected to orders when navigating directly to admin URLs. Roles come from the API-issued access cookie; there is no user-selectable role. Accounts and administrator provisioning remain the responsibility of the existing backend/database.
 
@@ -42,19 +42,21 @@ The current API omits authentication guards on order writes. The frontend adapte
 
 Write requests also reject cross-origin/cross-site origins. The upstream address is a server-side environment setting, never a browser-supplied proxy destination.
 
-## Data compatibility
+## Current API contract
 
-Menu payloads contain only `{ title, price }`. Order payloads contain only `{ orderItems: [{ title, price }] }`. Quantities are expanded into repeated items to match the backend. Editing an existing order preserves its item names/prices, even if those items have since changed or disappeared from the menu. Update success refetches the collection because the current order PATCH endpoint returns the pre-update document.
+Menu writes send `{ title, description, price }`. Descriptions are displayed on the public menu and included in search.
 
-The API has no status, table, category, image, stock, payment, tax, or discount fields. These are not fabricated or sent. Dashboard totals are **order value**, not collected revenue; they are based on saved item prices and local-calendar creation dates. Deleted orders leave the totals. Dates that are absent/invalid cannot contribute to date-based charts. Public menu automatically refreshes every 60 seconds; orders every 30 seconds and on window focus.
+New orders send `{ orderItems: [{ menuItemId, quantity }] }`. The backend owns prices and creates snapshots containing `menuItemId`, `title`, `unitPrice`, and `quantity`; it also returns `totalPrice` and `completed`. The order composer displays an estimate, while lists, exports, and dashboard charts use the saved server total. Item counts and popular-item charts sum quantities rather than counting array entries.
 
-## Existing backend prerequisites
+Existing orders open in a details dialog with their saved item prices and a completion switch. Completion writes send only `{ completed }`. The backend's current `updateOrder` passes the DTO directly to MongoDB without rebuilding item snapshots or recalculating `totalPrice`. For that reason existing order items are read-only; the frontend does not send an item update that would leave invalid snapshots or stale totals. Fixing item updates requires a separate backend change.
 
-Backend source and configuration were left unchanged. These existing issues must be resolved separately before live sign-in can work:
+Mutations invalidate the feature query after success. This is necessary because the order PATCH endpoint currently returns the pre-update document. Menu refreshes every 60 seconds; orders every 30 seconds and on window focus. There is no fake revenue, table, stock, or payment state.
 
-- `AuthService.generateTokens` requires `JWT_ACCESS_SECRET`; it is absent from the local API `.env` inspected during implementation. `AuthModule` verifies tokens with `JWT_SECRET`, so the access signing and verification secrets must agree.
-- `src/auth/guards/auth.guard.ts` has a constructor dependency on `JwtService` but no `@Injectable()` decorator. Without emitted constructor metadata, Nest cannot inject that dependency; the guard catches the resulting verification error and rejects the request. The API must successfully accept a valid access cookie on `GET /orders` for the frontend session adapter to authenticate.
-- The API has no self-service password reset, session refresh, current-user endpoint, or administrator creation endpoint. The frontend does not pretend those features exist.
+## Authentication prerequisites
+
+The API must issue a valid access cookie and accept it on protected `GET /orders`. Signing and verification both use `JWT_ACCESS_SECRET`; configure it along with `JWT_REFRESH_SECRET` and the database connection in the API environment. The backend now provides an admin seed script, configured through its `SEED_ADMIN_*` environment values. This refactor does not run that script or change the backend/database.
+
+The API still has no password-reset, session-refresh, or current-user endpoint. The same-origin frontend session adapter remains in `server/`; it verifies the cookie through the protected API before returning public user claims.
 
 Do not commit real database URIs, JWT secrets, or `.env` files.
 
@@ -75,13 +77,52 @@ npx playwright install chromium
 yarn test:e2e
 ```
 
-The Playwright suite starts an isolated signed-cookie mock API on port 4311 and the frontend on port 5174. It does not start, modify, or seed the real backend/database. It covers public menu search/sorting/mobile/errors, admin metrics and menu CRUD, staff order CRUD with historical prices, route restrictions, session restoration/logout, HTTP-only cookies, forged sessions, and anonymous/cross-origin write rejection. Screenshots/traces are kept in ignored `test-results`.
+The Playwright suite starts an isolated signed-cookie mock API on port 4311 and the frontend on port 5174. It does not start, modify, or seed the real backend/database. It covers public menu search/sorting/mobile/errors, admin metrics and menu CRUD, staff order creation/completion/deletion with historical prices and server totals, route restrictions, session restoration/logout, HTTP-only cookies, forged sessions, and anonymous/cross-origin write rejection. Screenshots/traces are kept in ignored `test-results`.
 
 ## Source layout
 
-- `src/pages`: public menu, login, dashboard, menu management, orders.
-- `src/components`: workspace shell, order composer, shared feedback and confirmation UI.
-- `src/lib`: Axios/Query setup, Zod contracts, currency/date/CSV helpers.
-- `src/theme.ts` and `src/index.css`: MUI theme and Tailwind/CSS styles.
-- `server`: shared API/session adapter and production server.
-- `tests`: isolated API fixtures and browser integration tests.
+The structure follows the existing todo and expense tracker frontends:
+
+```text
+src/
+  App.tsx                         # mounts Wrapper
+  main.tsx                        # React entry point
+  index.css                       # explicit stylesheet imports
+  components/
+    apiServices/                  # Axios transport, endpoints, error messages
+    routes/                       # route constants, router, access guards
+    wrapper/                      # MUI/Query providers, theme, QueryClient
+  features/
+    auth/
+      api/                        # session, login, logout hooks
+      components/                 # login form and story
+      login/                      # login page
+      types/                      # auth types and Zod schemas
+    dashboard/
+      components/                 # metrics, charts, recent orders
+      types/
+      utils/                      # pure dashboard aggregation
+      index.tsx                   # page composition
+    menu/
+      api/                        # menu queries and mutations
+      components/                 # forms, filters, lists, public menu sections
+      pages/                      # public menu and menu management
+      types/
+      utils/
+    orders/
+      api/                        # order queries and mutations
+      components/                 # creation/details/deletion dialogs, table
+      hooks/                      # form state and filters
+      pages/
+      types/
+      utils/                      # totals, item counts, filtering, CSV export
+  shared/
+    hooks/                        # notification and current-user hooks
+    styles/                       # global base, panels, responsive typography
+    ui/                           # brand, feedback, layout, dialogs, headers
+    utils/                        # date/currency formatting, validation helpers
+server/                           # frontend session/API adapter, production host
+tests/                            # isolated API fixtures and browser tests
+```
+
+Keep requests, validation of API responses, and cache invalidation in feature `api` hooks. Pages compose those hooks and focused UI components. Keep business calculations in feature `utils`; shared utilities should remain independent of menu/order models. New API URLs belong in `components/apiServices/endpoints.ts` and navigation paths in `components/routes/route.ts`. Feature styles live beside their feature; `index.css` preserves their explicit cascade order.

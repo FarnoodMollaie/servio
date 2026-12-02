@@ -1,0 +1,97 @@
+/* Keep primary controls and operational data comfortably readable. */
+body {
+  font-size: 16px;
+}
+.nav-item,
+.breadcrumb-parent,
+.breadcrumb-current,
+.restaurant-switch strong,
+.profile strong {
+  font-size: 14px;
+}
+.restaurant-switch div > span,
+.profile div > span,
+.role-badge,
+.public-menu-callout p,
+.sidebar-foot {
+  font-size: 12px;
+}
+.stat-top > span:first-child,
+.metric-context,
+.metric-link,
+.panel-heading p,
+.page-heading p {
+  font-size: 13px;
+}
+.metric-trend,
+.metric-trend > span,
+.metric-trend > strong {
+  font-size: 11px;
+}
+.page-actions .MuiButton-root,
+.page-actions .MuiInputBase-root,
+.panel-toolbar .MuiInputBase-root,
+.public-menu-tools .MuiInputBase-root {
+  font-size: 14px;
+}
+.recent-panel .MuiTableCell-root,
+.order-id,
+.order-items-cell > span,
+.order-line strong,
+.menu-item-info h2,
+.public-dish h3 {
+  font-size: 14px;
+}
+.cell-secondary,
+.data-footnote,
+.menu-item-info > span,
+.public-dish div > span,
+.public-item-count,
+.public-footer p,
+.public-footer > a {
+  font-size: 12px;
+}
+.public-menu-callout .MuiButton-root,
+.recent-panel .MuiButton-root,
+.public-header .MuiButton-root,
+.menu-hero-copy .MuiButton-root {
+  font-size: 13px;
+}
+.popular-legend > div,
+.popular-legend strong,
+.chart-toggle button,
+.small-pill,
+.chart-value-row > span {
+  font-size: 12px;
+}
+.public-header nav > a:first-child,
+.public-menu-heading p,
+.login-help,
+.login-menu-link,
+.story-benefits > span {
+  font-size: 14px;
+}
+.menu-summary-banner p,
+.menu-dietary-note p,
+.quantity-control > span,
+.order-summary > span {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .profile div > span {
+    font-size: 11px;
+  }
+  .metric-context {
+    font-size: 11px;
+  }
+  .metric-trend,
+  .metric-trend > span {
+    font-size: 10px;
+  }
+  .stat-top > span:first-child {
+    font-size: 12px;
+  }
+  .public-dish div > span {
+    font-size: 11px;
+  }
+}

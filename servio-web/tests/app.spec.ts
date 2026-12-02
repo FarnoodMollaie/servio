@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 async function login(page: Page, role = "admin") {
   await page.goto("/login");
@@ -19,6 +20,10 @@ test("public menu supports search, price sorting, mobile layout, and unavailable
   page,
 }) => {
   await page.goto("/");
+  await expect(page.getByRole("link", { name: "Explore the menu" })).toHaveCSS(
+    "color",
+    "rgb(255, 255, 255)",
+  );
   await expect(
     page.getByRole("heading", { name: "Garden salad" }),
   ).toBeVisible();
@@ -81,6 +86,10 @@ test("admin sees real dashboard totals and can manage menu shared with public pa
     page.getByRole("heading", { name: "Your restaurant, at a glance." }),
   ).toBeVisible();
   await expect(page.locator(".stat-card").first()).toContainText("$18.00");
+  await expect(page.locator(".donut-center")).toContainText("2");
+  await expect(page.getByLabel("Order completion overview")).toContainText(
+    "1 open orders",
+  );
   await page.screenshot({
     path: "test-results/admin-dashboard.png",
     fullPage: true,
@@ -94,6 +103,9 @@ test("admin sees real dashboard totals and can manage menu shared with public pa
   await page.getByRole("button", { name: "Add item", exact: true }).click();
   await expect(page.getByText("Enter an item name.")).toBeVisible();
   await page.getByLabel("Item name").fill("Seasonal soup");
+  await page
+    .getByLabel("Description", { exact: false })
+    .fill("Fresh seasonal vegetables in a rich broth");
   await page.getByLabel("Price", { exact: false }).fill("14.5");
   await page.getByRole("button", { name: "Add item", exact: true }).click();
   await expect(
@@ -121,7 +133,7 @@ test("admin sees real dashboard totals and can manage menu shared with public pa
   ).toHaveCount(0);
   expect(errors).toEqual([]);
 });
-test("staff can manage orders, preserve historical prices, export, and cannot access admin pages", async ({
+test("staff can create and complete orders, preserve historical prices, export, and cannot access admin pages", async ({
   page,
 }) => {
   await login(page, "staff");
@@ -136,14 +148,20 @@ test("staff can manage orders, preserve historical prices, export, and cannot ac
     .getByRole("button", { name: /Edit order #/ })
     .first()
     .click();
-  await expect(page.getByText("$9.00 each", { exact: true })).toBeVisible();
-  await page
-    .getByRole("button", { name: "Increase Garden salad quantity" })
-    .click();
-  await expect(page.locator(".order-summary")).toContainText("$27.00");
+  await expect(page.getByText("2 × $9.00 each", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Add a menu item" }),
+  ).toHaveCount(0);
+  await page.getByLabel("Completed", { exact: true }).check();
+  const updateRequest = page.waitForRequest(
+    (request) =>
+      request.method() === "PATCH" && /\/api\/orders\//.test(request.url()),
+  );
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  expect((await updateRequest).postDataJSON()).toEqual({ completed: true });
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator("tbody tr").first()).toContainText("$27.00");
+  await expect(page.locator("tbody tr").first()).toContainText("$18.00");
+  await expect(page.locator("tbody tr").first()).toContainText("Completed");
   await page.getByRole("button", { name: "New order", exact: true }).click();
   await page.getByRole("button", { name: "Create order", exact: true }).click();
   await expect(
@@ -154,14 +172,34 @@ test("staff can manage orders, preserve historical prices, export, and cannot ac
   await page
     .getByRole("button", { name: "Increase Grilled chicken quantity" })
     .click();
+  const createRequest = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && request.url().endsWith("/api/orders"),
+  );
   await page.getByRole("button", { name: "Create order", exact: true }).click();
+  const payload = (await createRequest).postDataJSON();
+  expect(payload.orderItems).toHaveLength(1);
+  expect(payload.orderItems[0]).toEqual({
+    menuItemId: expect.stringMatching(/^[a-f0-9]{24}$/),
+    quantity: 2,
+  });
+  expect(Object.keys(payload)).toEqual(["orderItems"]);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("tbody tr")).toHaveCount(2);
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export", exact: true }).click();
-  expect((await downloadPromise).suggestedFilename()).toMatch(
-    /servio-orders-.*\.csv/,
-  );
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/servio-orders-.*\.csv/);
+  const csv = await readFile((await download.path())!, "utf8");
+  expect(csv).toContain('"Item count","Status"');
+  expect(csv).toContain('"2","Open","48"');
+  await page.getByRole("combobox", { name: "Filter order status" }).click();
+  await page.getByRole("option", { name: "Completed", exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("tbody tr")).toContainText("$18.00");
+  await page.getByRole("combobox", { name: "Filter order status" }).click();
+  await page.getByRole("option", { name: "All statuses", exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(

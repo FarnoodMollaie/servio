@@ -1,0 +1,193 @@
+.workspace {
+  display: flex;
+  min-height: 100vh;
+}
+.desktop-sidebar {
+  width: 238px;
+  flex-shrink: 0;
+  border-right: 1px solid #e8ede8;
+  position: fixed;
+  inset: 0 auto 0 0;
+  background: #fff;
+  z-index: 30;
+}
+.sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 32px 18px 16px;
+  background: white;
+}
+.sidebar-inner > .brand-link {
+  margin: 0 12px 34px;
+}
+.restaurant-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 10px;
+  border: 1px solid #e8ece8;
+  border-radius: 10px;
+  margin-bottom: 30px;
+}
+.restaurant-avatar {
+  background: #edf2eb;
+  border-radius: 8px;
+  width: 35px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: #6e8c60;
+}
+.restaurant-switch strong {
+  font-size: 13px;
+  font-weight: 600;
+  display: block;
+}
+.restaurant-switch div > span {
+  display: block;
+  font-size: 11px;
+  color: #8a938c;
+  margin-top: 4px;
+}
+.nav-caption {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  font-weight: 600;
+  color: #939d96;
+  margin: 0 13px 14px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #78827b;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 13px 14px;
+  margin-bottom: 6px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.nav-item > svg {
+  font-size: 21px;
+}
+.nav-item:hover {
+  background: #f5f8f5;
+  color: #1d714f;
+}
+.nav-item.active {
+  background: #eaf5ee;
+  color: #237653;
+  font-weight: 600;
+}
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 50px;
+}
+.public-menu-callout {
+  background: #f6f8f3;
+  border: 1px solid #edf0e7;
+  border-radius: 12px;
+  padding: 17px 13px;
+}
+.callout-icon {
+  color: #7d9769;
+  display: block;
+  margin-bottom: 8px;
+}
+.public-menu-callout > strong {
+  display: block;
+  font-size: 13px;
+}
+.public-menu-callout p {
+  color: #8a9484;
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 7px 0 15px;
+}
+.public-menu-callout .MuiButton-root {
+  background: white;
+  font-size: 12px;
+  padding: 7px 8px;
+  min-height: 35px;
+}
+.sidebar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #a0aaa2;
+  padding: 23px 4px 0;
+}
+.sidebar-foot > span {
+  font-weight: 700;
+  font-size: 12px;
+}
+.workspace-body {
+  flex: 1;
+  min-width: 0;
+  margin-left: 238px;
+}
+.topbar {
+  height: 83px;
+  background: #fff;
+  border-bottom: 1px solid #e8ede8;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 35px;
+  gap: 15px;
+}
+.breadcrumb-parent {
+  font-size: 13px;
+  color: #9aa39b;
+}
+.breadcrumb-current {
+  font-size: 13px;
+  color: #3d4c43;
+  font-weight: 500;
+}
+.breadcrumb-chevron {
+  color: #b6bfb8;
+  font-size: 16px !important;
+}
+.topbar .mobile-menu {
+  display: none;
+}
+.role-badge {
+  font-size: 11px;
+  color: #66836b;
+  background: #f1f6ee;
+  border: 1px solid #e6eddf;
+  padding: 5px 9px;
+  border-radius: 6px;
+  margin-right: 9px;
+}
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-left: 1px solid #edf0ed;
+  padding-left: 20px;
+}
+.profile strong {
+  display: block;
+  font-size: 12px;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.profile div > span {
+  display: block;
+  color: #8d978f;
+  font-size: 11px;
+  margin-top: 3px;
+}
+.workspace-main {
+  max-width: 1650px;
+  margin: auto;
+  padding: 34px 35px 25px;
+}

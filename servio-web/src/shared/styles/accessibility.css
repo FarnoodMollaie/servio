@@ -1,0 +1,23 @@
+.skip-link {
+  position: fixed;
+  top: -70px;
+  left: 16px;
+  z-index: 2000;
+  border-radius: 8px;
+  padding: 12px 20px;
+  background: white;
+  color: #197354;
+  box-shadow: 0 3px 20px #0002;
+}
+.skip-link:focus {
+  top: 16px;
+}
+
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}

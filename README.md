@@ -4,7 +4,7 @@ Restaurant management monorepo.
 
 ```text
 servio/
-  servio-api/   NestJS + MongoDB backend (existing source, unchanged)
+  servio-api/   NestJS + MongoDB backend
   servio-web/   React + TypeScript frontend
 ```
 
@@ -18,7 +18,7 @@ Use Node.js 24 and Yarn 1.x. Install each project from the repository root:
 yarn setup
 ```
 
-The backend needs its own local `servio-api/.env` with `MONGODB_URI`, `PORT` (3000 by default), `NODE_ENV`, `JWT_SECRET`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`. Supply your own database address and secrets. Access token signing currently uses `JWT_ACCESS_SECRET`, while verification uses `JWT_SECRET`; those values must agree. Real environment files are intentionally excluded from Git.
+The backend needs its own local `servio-api/.env` with `MONGODB_URI`, `PORT` (3000 by default), `NODE_ENV`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`. Supply your own database address and secrets. Access token signing and verification both use `JWT_ACCESS_SECRET`. Real environment files are intentionally excluded from Git.
 
 Copy `servio-web/.env.example` to `servio-web/.env` and adjust the API address, currency, and locale if needed.
 
@@ -41,10 +41,10 @@ yarn test:web
 
 Browser tests use a separate mock API and never write to the real database. For production, run `yarn --cwd servio-web start` after building. The frontend Node server provides same-origin API proxying and session restoration; see [frontend documentation](servio-web/README.md) for deployment details.
 
-## Backend integration status
+## API integration
 
-The backend source was preserved exactly. The frontend uses only its existing menu and order fields/endpoints. Orders do not have statuses, tables, or payment records, so the dashboard shows order value and volume rather than collected revenue or invented operational states.
+The frontend follows the current menu/order API: menu items have descriptions; order creation sends menu item IDs and quantities; the backend calculates saved unit prices and totals. Both roles can view, create, complete/reopen, and delete orders. Admins also manage the menu and dashboard.
 
-There are existing authentication prerequisites to address separately: the local backend environment inspected during implementation lacks `JWT_ACCESS_SECRET`, and `AuthGuard` has a `JwtService` constructor dependency without `@Injectable()`. The protected `GET /orders` must accept a valid access cookie before live frontend sessions can work. No backend fixes or environment changes were made. See [the detailed integration notes](servio-web/README.md#existing-backend-prerequisites).
+Existing order items are read-only because the backend update endpoint does not rebuild item snapshots or recalculate totals. Completion updates send only `{ completed }`. See [the detailed frontend contract notes](servio-web/README.md#current-api-contract).
 
-Accounts and admin provisioning belong to the existing backend/database; the frontend does not let users choose their role. The current backend omits guards on order writes. The frontend proxy validates sessions for those writes, but direct backend access still requires proper backend authorization before public production deployment.
+The frontend uses the same feature-based structure as the todo and expense tracker apps: centralized API services/routes/providers, domain-specific API hooks and components, and shared UI/utilities. Authentication requires configured JWT secrets and existing accounts; the API includes an administrator seed script. Real environment files stay outside Git.
