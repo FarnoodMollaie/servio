@@ -59,9 +59,13 @@ test("public menu supports search, price sorting, mobile layout, and unavailable
     path: "test-results/public-mobile.png",
     fullPage: true,
   });
-  await page.route("**/api/menu", (route) =>
+  await page.route("http://127.0.0.1:4311/menu", (route) =>
     route.fulfill({
       status: 502,
+      headers: {
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5174",
+        "Access-Control-Allow-Credentials": "true",
+      },
       json: { message: "The restaurant API is unavailable." },
     }),
   );
@@ -155,7 +159,7 @@ test("staff can create and complete orders, preserve historical prices, export, 
   await page.getByLabel("Completed", { exact: true }).check();
   const updateRequest = page.waitForRequest(
     (request) =>
-      request.method() === "PATCH" && /\/api\/orders\//.test(request.url()),
+      request.method() === "PATCH" && /\/orders\//.test(request.url()),
   );
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   expect((await updateRequest).postDataJSON()).toEqual({ completed: true });
@@ -174,7 +178,7 @@ test("staff can create and complete orders, preserve historical prices, export, 
     .click();
   const createRequest = page.waitForRequest(
     (request) =>
-      request.method() === "POST" && request.url().endsWith("/api/orders"),
+      request.method() === "POST" && request.url().endsWith("/orders"),
   );
   await page.getByRole("button", { name: "Create order", exact: true }).click();
   const payload = (await createRequest).postDataJSON();
@@ -248,7 +252,7 @@ test("validation, persistent session, and logout keep protected data private", a
     cookies.find((cookie) => cookie.name === "access_token")?.httpOnly,
   ).toBe(true);
   expect(cookies.find((cookie) => cookie.name === "refresh_token")?.path).toBe(
-    "/api/auth",
+    "/auth",
   );
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -258,29 +262,58 @@ test("validation, persistent session, and logout keep protected data private", a
   await page.goto("/app/orders");
   await expect(page).toHaveURL(/\/login$/);
 });
-test("frontend adapter rejects anonymous writes and fabricated admin sessions", async ({
-  request,
+test("profile requests go directly to NestJS and expired cookies return to sign-in", async ({
+  page,
+  context,
 }) => {
-  const anonymous = await request.post("/api/orders", {
-    data: { orderItems: [{ title: "Test", price: 1 }] },
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (["xhr", "fetch"].includes(request.resourceType()))
+      requests.push(request.url());
   });
-  expect(anonymous.status()).toBe(401);
-  const payload = Buffer.from(
-    JSON.stringify({
-      sub: "fake",
-      email: "fake@servio.test",
-      type: "access",
-      role: "admin",
-      exp: Math.floor(Date.now() / 1000) + 500,
+  await login(page, "staff");
+  expect(requests.some((url) => url === "http://127.0.0.1:4311/auth/me")).toBe(
+    true,
+  );
+  expect(
+    requests.some((url) => url === "http://127.0.0.1:4311/auth/login"),
+  ).toBe(true);
+  expect(
+    requests.every((url) => new URL(url).origin === "http://127.0.0.1:4311"),
+  ).toBe(true);
+  expect(
+    requests.some(
+      (url) =>
+        new URL(url).pathname.startsWith("/api") ||
+        new URL(url).pathname === "/session",
+    ),
+  ).toBe(false);
+  expect(
+    (await context.cookies()).find((cookie) => cookie.name === "access_token")
+      ?.httpOnly,
+  ).toBe(true);
+  await context.clearCookies();
+  await page.reload();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("a profile server error is shown with retry rather than treated as signed out", async ({
+  page,
+}) => {
+  await page.route("http://127.0.0.1:4311/auth/me", (route) =>
+    route.fulfill({
+      status: 500,
+      headers: {
+        "Access-Control-Allow-Origin": "http://127.0.0.1:5174",
+        "Access-Control-Allow-Credentials": "true",
+      },
+      json: { message: "Profile temporarily unavailable." },
     }),
-  ).toString("base64url");
-  const forged = await request.get("/api/session", {
-    headers: { cookie: `access_token=header.${payload}.fake-signature` },
-  });
-  expect(await forged.json()).toEqual({ user: null });
-  const crossOrigin = await request.post("/api/auth/login", {
-    headers: { origin: "https://other.example" },
-    data: { email: "admin@servio.test", password: "test-password" },
-  });
-  expect(crossOrigin.status()).toBe(403);
+  );
+  await page.goto("/app/orders");
+  await expect(page.getByRole("alert")).toContainText(
+    "Profile temporarily unavailable.",
+  );
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/orders$/);
 });

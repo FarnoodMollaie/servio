@@ -10,7 +10,7 @@ Requires Node.js 22.12+ (Node 24 recommended) and Yarn 1.x. From this folder:
 yarn install
 ```
 
-Copy `.env.example` to `.env`, set `API_TARGET` to the NestJS server address, and choose `VITE_CURRENCY` / `VITE_LOCALE` for your restaurant. The defaults are `http://localhost:3000`, `USD`, and `en-US`.
+Copy `.env.example` to `.env`, set `VITE_API_BASE_URL` to the NestJS server origin, and choose `VITE_CURRENCY` / `VITE_LOCALE` for your restaurant. The defaults are `http://localhost:3000`, `USD`, and `en-US`.
 
 ```sh
 yarn dev
@@ -28,19 +28,15 @@ Open <http://localhost:5173>. Start the existing NestJS API separately. There is
 | `/app/menu`      | Admin           | Create, edit, search, sort, and delete menu items                                                          |
 | `/app/orders`    | Admin and staff | Create orders with quantities, view saved items, update completion, search/filter/sort, CSV export, delete |
 
-Staff are redirected to orders when navigating directly to admin URLs. Roles come from the API-issued access cookie; there is no user-selectable role. Accounts and administrator provisioning remain the responsibility of the existing backend/database.
+Staff are redirected to orders when navigating directly to admin URLs. Roles come from the authenticated `/auth/me` response; there is no user-selectable role. Accounts and administrator provisioning remain the responsibility of the existing backend/database.
 
-## API adapter and cookies
+## Direct API requests and cookies
 
-The browser uses Axios with credentials and same-origin `/api` requests. `server/api.mjs` forwards the supported routes to `API_TARGET`, preserving HTTP-only cookies. Both Vite development/preview and the production Node server use this adapter.
+Axios calls the NestJS origin in `VITE_API_BASE_URL` directly, with `withCredentials: true`. The default origin is `http://localhost:3000`. Routes are the backend's own paths: `/auth/login`, `/auth/logout`, `/auth/me`, `/menu`, and `/orders`.
 
-The API does not expose a current-user endpoint. The adapter implements **frontend-only** `GET /api/session`: it reads safe claims from the access cookie, then calls the API's protected `GET /orders` to validate that cookie before returning `{ id, email, role, expiresAt }`. Tokens and secrets never enter browser JavaScript or local storage. Merely decoding a JWT does not authenticate a user; successful backend validation is mandatory.
+`src/shared/api/useGetUserProfile.ts` validates the public profile returned by `GET /auth/me`: `{ _id, email, role, firstName?, lastName? }`. Login, route guards, and session restoration share that query. A 401 means signed out; other errors remain visible with a retry control. Tokens stay in HTTP-only cookies; the frontend does not read or decode them. The backend sets and clears its cookies at their original paths.
 
-The adapter adjusts the refresh-cookie path from `/auth` to `/api/auth`, including on logout. The existing API has no refresh endpoint, so expired access sessions return to sign-in. Private cached orders are cleared after expiry or logout.
-
-The current API omits authentication guards on order writes. The frontend adapter requires backend-verified sessions for order/menu writes and an admin role for menu writes. This protects requests made through this frontend; it does not change or secure direct access to the API. Authentication/authorization must ultimately be enforced by the API in a production deployment.
-
-Write requests also reject cross-origin/cross-site origins. The upstream address is a server-side environment setting, never a browser-supplied proxy destination.
+The API must allow the frontend's exact origin through CORS with credentials enabled. Its current development configuration allows `http://localhost:5173`. Use the same hostname consistently in the browser and API configuration. The backend is responsible for authenticating and authorizing every protected operation.
 
 ## Current API contract
 
@@ -54,20 +50,20 @@ Mutations invalidate the feature query after success. This is necessary because 
 
 ## Authentication prerequisites
 
-The API must issue a valid access cookie and accept it on protected `GET /orders`. Signing and verification both use `JWT_ACCESS_SECRET`; configure it along with `JWT_REFRESH_SECRET` and the database connection in the API environment. The backend now provides an admin seed script, configured through its `SEED_ADMIN_*` environment values. This refactor does not run that script or change the backend/database.
+`GET /auth/me` must be protected by `AuthGuard` so the `@currentUser('sub')` decorator receives the verified user ID. Return only public user fields; keep password hashes and refresh tokens out of the profile. The controller inspected during this change still lacked `@UseGuards(AuthGuard)` on that route; backend code was left untouched.
 
-The API still has no password-reset, session-refresh, or current-user endpoint. The same-origin frontend session adapter remains in `server/`; it verifies the cookie through the protected API before returning public user claims.
+Signing and verification use `JWT_ACCESS_SECRET`; configure it along with `JWT_REFRESH_SECRET` and the database connection in the API environment. The backend's admin seed script uses `SEED_ADMIN_*` environment values. This change does not run that script or modify the database.
 
-Do not commit real database URIs, JWT secrets, or `.env` files.
+The API has no refresh endpoint, so expired access cookies return the user to sign-in. Private cached orders are cleared after expiry or logout. Do not commit real database URIs, JWT secrets, or `.env` files.
 
 ## Production
 
 ```sh
 yarn build
-yarn start
+yarn preview
 ```
 
-`yarn start` serves `dist` and the API adapter. `WEB_PORT` defaults to 5173 and `WEB_HOST` to `127.0.0.1`; set `WEB_HOST=0.0.0.0` explicitly for a container. Use HTTPS at your reverse proxy when the API sets secure cookies. Currency/locale are build-time settings. `API_TARGET` is a runtime server setting. A static-only host is insufficient unless it provides equivalent `/api` proxy and session behavior.
+`yarn preview` (also available as `yarn start`) locally previews the built frontend. Deploy `dist/` to a static host with SPA fallback to `index.html`. Set `VITE_API_BASE_URL`, currency, and locale before building; they are embedded into the frontend bundle. Configure the API's CORS allowlist for the deployed frontend origin and use HTTPS when secure cookies are enabled.
 
 ## Verification
 
@@ -77,7 +73,7 @@ npx playwright install chromium
 yarn test:e2e
 ```
 
-The Playwright suite starts an isolated signed-cookie mock API on port 4311 and the frontend on port 5174. It does not start, modify, or seed the real backend/database. It covers public menu search/sorting/mobile/errors, admin metrics and menu CRUD, staff order creation/completion/deletion with historical prices and server totals, route restrictions, session restoration/logout, HTTP-only cookies, forged sessions, and anonymous/cross-origin write rejection. Screenshots/traces are kept in ignored `test-results`.
+The Playwright suite starts an isolated signed-cookie mock API on port 4311 and the frontend on port 5174, with real browser CORS and credentialed requests. Production-mode tests build into ignored `.test-dist/`, so the normal `dist/` retains its configured API origin. It does not start, modify, or seed the real backend/database. It covers public menu search/sorting/mobile/errors, admin metrics and menu CRUD, staff order creation/completion/deletion with historical prices and server totals, route restrictions, session restoration/logout, HTTP-only cookies, direct cross-origin API calls, expired-cookie redirects, and profile server errors. Screenshots/traces are kept in ignored `test-results`.
 
 ## Source layout
 
@@ -121,7 +117,6 @@ src/
     styles/                       # global base, panels, responsive typography
     ui/                           # brand, feedback, layout, dialogs, headers
     utils/                        # date/currency formatting, validation helpers
-server/                           # frontend session/API adapter, production host
 tests/                            # isolated API fixtures and browser tests
 ```
 

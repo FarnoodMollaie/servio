@@ -3,7 +3,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { http } from "../../../components/apiServices";
 import { endpoints } from "../../../components/apiServices/endpoints";
 import { route, workspaceHome } from "../../../components/routes/route";
-import { getSession, sessionKey } from "./useSession";
+import {
+  getUserProfile,
+  userProfileKey,
+} from "../../../shared/api/useGetUserProfile";
 import { ordersKey } from "../../orders/api/useGetOrdersList";
 import type { Credentials } from "../types/auth.types";
 
@@ -14,7 +17,7 @@ export function useLogin() {
   return useMutation({
     mutationFn: async (body: Credentials) => {
       await http.post(endpoints.login, body);
-      const user = await getSession();
+      const user = await getUserProfile();
       if (!user)
         throw new Error(
           "Sign-in succeeded, but the server could not validate the session. Please contact your administrator.",
@@ -24,7 +27,7 @@ export function useLogin() {
     onSuccess: async (user) => {
       await client.cancelQueries({ queryKey: ordersKey });
       client.removeQueries({ queryKey: ordersKey });
-      client.setQueryData(sessionKey, user);
+      client.setQueryData(userProfileKey, user);
       const requested: unknown = location.state?.from;
       const allowed =
         user.role === "admin"

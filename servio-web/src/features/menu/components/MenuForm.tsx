@@ -88,6 +88,7 @@ export default function MenuForm({
               required
               autoFocus
               fullWidth
+              size="medium"
             />
             <TextField
               label="Description"
@@ -112,6 +113,7 @@ export default function MenuForm({
               required
               fullWidth
               slotProps={{ htmlInput: { min: 0, step: "any" } }}
+              size="medium"
             />
             <p className="m-0 text-sm leading-6 text-slate-500">
               Changes appear on the public menu. Existing orders keep their

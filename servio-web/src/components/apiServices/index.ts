@@ -3,7 +3,7 @@ import { endpoints } from "./endpoints";
 export { getErrorMessage } from "./errors";
 
 const client = axios.create({
-  baseURL: "/api",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000",
   withCredentials: true,
   timeout: 15_000,
 });

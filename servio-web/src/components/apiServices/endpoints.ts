@@ -1,7 +1,7 @@
 export const endpoints = {
   login: "/auth/login",
   logout: "/auth/logout",
-  session: "/session",
+  userProfile: "/auth/me",
   menu: "/menu",
   menuItem: (id: string) => "/menu/" + encodeURIComponent(id),
   orders: "/orders",

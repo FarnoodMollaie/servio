@@ -17,12 +17,12 @@ import { SESSION_EXPIRED_EVENT } from "../apiServices";
 import { router } from "../routes";
 import { queryClient } from "./queryClient";
 import { theme } from "./theme";
-import { sessionKey } from "../../features/auth/api/useSession";
+import { userProfileKey } from "../../shared/api/useGetUserProfile";
 import { ordersKey } from "../../features/orders/api/useGetOrdersList";
 export default function Wrapper() {
   useEffect(() => {
     const onExpired = () => {
-      queryClient.setQueryData(sessionKey, null);
+      queryClient.setQueryData(userProfileKey, null);
       queryClient.removeQueries({ queryKey: ordersKey });
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);

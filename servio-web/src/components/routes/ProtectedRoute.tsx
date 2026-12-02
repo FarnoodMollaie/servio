@@ -1,12 +1,12 @@
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { Button } from "@mui/material";
-import { useSession } from "../../features/auth/api/useSession";
 import { useCurrentUser } from "../../shared/hooks/useCurrentUser";
 import Brand from "../../shared/ui/brand";
 import { ErrorState, Loading } from "../../shared/ui/feedback";
 import { route, workspaceHome } from "./route";
+import { useGetUserProfile } from "../../shared/api/useGetUserProfile";
 export default function ProtectedRoute() {
-  const session = useSession();
+  const session = useGetUserProfile();
   const location = useLocation();
   if (session.isPending) return <Loading full />;
   if (session.isError)

@@ -92,4 +92,47 @@ export class AuthService {
       hashToken(refreshToken),
     );
   }
+  async me(id: string) {
+    const user = await this.userService.findUserById(id);
+    return user;
+  }
+  async refresh(refreshToken: string) {
+    if (!refreshToken) return;
+    let payload: { sub: string; type: string };
+
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      });
+    } catch {
+      return;
+    }
+
+    if (payload.type !== 'refresh' || typeof payload.sub !== 'string') {
+      return;
+    }
+
+    const user = await this.userService.findUserById(payload.sub);
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const tokens = await this.generateTokens(
+      user._id.toString(),
+      user.email,
+      user.role,
+    );
+       const updatedUser = await this.userService.rotateRefreshTokenHash(
+      user._id.toString(),
+      hashToken(refreshToken),
+      hashToken(tokens.refreshToken),
+    );
+
+    if (!updatedUser) {
+      throw new UnauthorizedException('Refresh token expired or revoked');
+    }
+
+    return tokens;
+  }
 }

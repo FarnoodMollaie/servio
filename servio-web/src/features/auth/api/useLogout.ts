@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { http } from "../../../components/apiServices";
 import { endpoints } from "../../../components/apiServices/endpoints";
 import { route } from "../../../components/routes/route";
-import { sessionKey } from "./useSession";
+import { userProfileKey } from "../../../shared/api/useGetUserProfile";
 export function useLogout() {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -12,7 +12,7 @@ export function useLogout() {
     onSuccess: async () => {
       await client.cancelQueries();
       client.clear();
-      client.setQueryData(sessionKey, null);
+      client.setQueryData(userProfileKey, null);
       await navigate(route.loginPath, { replace: true });
     },
   });

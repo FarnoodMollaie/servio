@@ -74,17 +74,27 @@ function user(cookie) {
     const actual = Buffer.from(signature, "base64url");
     if (expected.length !== actual.length || !timingSafeEqual(expected, actual))
       return null;
-    return JSON.parse(Buffer.from(body, "base64url").toString());
+    const claims = JSON.parse(Buffer.from(body, "base64url").toString());
+    return claims.exp > Date.now() / 1000 ? claims : null;
   } catch {
     return null;
   }
 }
 createServer(async (req, res) => {
   const send = (status, data, headers = {}) => {
-    res.writeHead(status, { "Content-Type": "application/json", ...headers });
+    res.writeHead(status, {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "http://127.0.0.1:5174",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+      Vary: "Origin",
+      ...headers,
+    });
     res.end(JSON.stringify(data));
   };
   const url = new URL(req.url, "http://localhost");
+  if (req.method === "OPTIONS") return send(204, null);
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   const body = chunks.length
@@ -123,6 +133,16 @@ createServer(async (req, res) => {
       },
     );
   const currentUser = user(req.headers.cookie);
+  if (url.pathname === "/auth/me" && req.method === "GET")
+    return currentUser
+      ? send(200, {
+          _id: currentUser.sub,
+          email: currentUser.email,
+          role: currentUser.role,
+          firstName: "Test",
+          lastName: currentUser.role,
+        })
+      : send(401, { message: "Authentication required" });
   if (url.pathname === "/orders" && req.method === "GET")
     return currentUser
       ? send(200, orders)

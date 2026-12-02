@@ -39,7 +39,7 @@ yarn --cwd servio-web playwright install chromium
 yarn test:web
 ```
 
-Browser tests use a separate mock API and never write to the real database. For production, run `yarn --cwd servio-web start` after building. The frontend Node server provides same-origin API proxying and session restoration; see [frontend documentation](servio-web/README.md) for deployment details.
+Browser tests use a separate mock API and never write to the real database. For a local build preview, run `yarn --cwd servio-web preview`. Deploy `servio-web/dist/` to a static host and configure `VITE_API_BASE_URL` before building; see [frontend documentation](servio-web/README.md) for deployment details.
 
 ## API integration
 
@@ -48,3 +48,5 @@ The frontend follows the current menu/order API: menu items have descriptions; o
 Existing order items are read-only because the backend update endpoint does not rebuild item snapshots or recalculate totals. Completion updates send only `{ completed }`. See [the detailed frontend contract notes](servio-web/README.md#current-api-contract).
 
 The frontend uses the same feature-based structure as the todo and expense tracker apps: centralized API services/routes/providers, domain-specific API hooks and components, and shared UI/utilities. Authentication requires configured JWT secrets and existing accounts; the API includes an administrator seed script. Real environment files stay outside Git.
+
+The browser calls NestJS directly with credentialed Axios requests. Authentication uses the backend’s protected `GET /auth/me` endpoint. The API must allow the frontend origin through CORS and apply `AuthGuard` to that profile route.

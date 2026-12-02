@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from './schema/user.schema.js';
 import { Model } from 'mongoose';
@@ -14,7 +14,14 @@ export class UserService {
   async createUser(body: ICreateUser) {
     return await this.userModel.create(body);
   }
-
+  async findUserById(id: string) {
+    const user = await this.userModel
+      .findById(id)
+      .select('_id firstName lastName email role')
+      .exec();
+    if (!user) throw new NotFoundException('User not Found!');
+    return user;
+  }
   async findUserByEmail(email: string) {
     const user = await this.userModel.findOne({ email }).exec();
     return user;
@@ -29,6 +36,22 @@ export class UserService {
     return await this.userModel.findOneAndUpdate(
       { _id: userId, refreshToken },
       { $set: { refreshToken: null } },
+    );
+  }
+  async rotateRefreshTokenHash(
+    userId: string,
+    oldRefreshToken: string,
+    refreshToken: string,
+  ) {
+    return this.userModel.findOneAndUpdate(
+      {
+        _id: userId,
+        refreshTokenHash: oldRefreshToken,
+      },
+      {
+        $set: { refreshTokenHash: refreshToken },
+      },
+      { new: true },
     );
   }
 }

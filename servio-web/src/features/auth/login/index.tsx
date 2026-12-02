@@ -1,11 +1,11 @@
 import { Link, Navigate } from "react-router-dom";
-import { useSession } from "../api/useSession";
+import { useGetUserProfile } from "../../../shared/api/useGetUserProfile";
 import { Loading } from "../../../shared/ui/feedback";
 import { route, workspaceHome } from "../../../components/routes/route";
 import LoginForm from "../components/LoginForm";
 import LoginStory from "../components/LoginStory";
 export default function LoginPage() {
-  const session = useSession();
+  const session = useGetUserProfile();
   if (session.isPending) return <Loading full />;
   if (session.data)
     return <Navigate to={workspaceHome(session.data.role)} replace />;
