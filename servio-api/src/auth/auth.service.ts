@@ -30,7 +30,7 @@ export class AuthService {
       },
       {
         secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
-        expiresIn: '15m',
+        expiresIn: '1D',
       },
     );
     const refreshToken = await this.jwtService.signAsync(
@@ -41,7 +41,7 @@ export class AuthService {
       },
       {
         secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
-        expiresIn: '30m',
+        expiresIn: '7D',
       },
     );
     return { accessToken, refreshToken };
