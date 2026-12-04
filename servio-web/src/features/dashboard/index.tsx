@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { RefreshRounded } from "@mui/icons-material";
-import { useGetOrdersList } from "../orders/api/useGetOrdersList";
+import { useGetAllOrders } from "../orders/api/useGetOrdersList";
 import { useGetMenuList } from "../menu/api/useGetMenuList";
 import { useOrderDialogs } from "../orders/components/useOrderDialogs";
 import { ErrorState, PageSkeleton } from "../../shared/ui/feedback";
@@ -11,7 +11,7 @@ import OrderOverview from "./components/OrderOverview";
 import PopularItems from "./components/PopularItems";
 import RecentOrders from "./components/RecentOrders";
 export default function Dashboard() {
-  const orders = useGetOrdersList();
+  const orders = useGetAllOrders();
   const menu = useGetMenuList();
   const actions = useOrderDialogs();
   const [days, setDays] = useState(7);

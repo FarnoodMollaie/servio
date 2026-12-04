@@ -48,7 +48,10 @@ export default function OrderDetails({ order, onClose, onSaved }: Props) {
         <DialogTitle id="order-details-title" className="dialog-heading">
           <div>
             <span className="section-eyebrow">ORDER DETAILS</span>
-            <h2>Order {shortId(order._id)}</h2>
+            <h2>
+              Order{" "}
+              {order.orderNumber ? `#${order.orderNumber}` : shortId(order._id)}
+            </h2>
           </div>
           <IconButton
             aria-label="Close order details"

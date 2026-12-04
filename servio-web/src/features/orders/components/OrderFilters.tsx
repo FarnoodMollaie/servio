@@ -33,14 +33,14 @@ export default function OrderFilters({
   return (
     <div className="panel-toolbar">
       <TextField
-        placeholder="Search orders or items…"
+        placeholder="Exact order number"
         value={search}
         onChange={(event) => {
           onSearch(event.target.value);
         }}
         className="search-field"
         slotProps={{
-          htmlInput: { "aria-label": "Search orders" },
+          htmlInput: { "aria-label": "Search orders", maxLength: 50 },
           input: {
             startAdornment: (
               <InputAdornment position="start">

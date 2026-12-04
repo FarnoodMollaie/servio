@@ -405,6 +405,135 @@ test("staff can create and complete orders, preserve historical prices, export, 
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.locator("tbody tr")).toHaveCount(1);
 });
+test("orders use server filters and pagination, including empty results and a deleted last page", async ({
+  page,
+}) => {
+  await login(page, "staff");
+  const [dish] = await (
+    await page.request.get("http://127.0.0.1:4311/menu")
+  ).json();
+  for (let quantity = 1; quantity <= 10; quantity++) {
+    await page.request.post("http://127.0.0.1:4311/orders", {
+      data: { orderItems: [{ menuItemId: dish._id, quantity }] },
+    });
+  }
+  await page.reload();
+  const rows = page.locator("tbody tr");
+  const search = page.getByRole("textbox", { name: "Search orders" });
+  const waitForQuery = (matches: (params: URLSearchParams) => boolean) =>
+    page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return (
+        request.method() === "GET" &&
+        url.pathname === "/orders" &&
+        matches(url.searchParams)
+      );
+    });
+  await expect(rows).toHaveCount(10);
+  await expect(page.getByText("1–10 of 11")).toBeVisible();
+  const next = waitForQuery(
+    (params) => params.get("page") === "2" && params.get("limit") === "10",
+  );
+  await page.getByRole("button", { name: "Go to next page" }).click();
+  await next;
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("button", { name: /Delete order #/ }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(rows).toHaveCount(10);
+  await expect(page.getByText("1–10 of 10")).toBeVisible();
+
+  const completed = waitForQuery(
+    (params) =>
+      params.get("completed") === "true" && params.get("page") === "1",
+  );
+  await page.getByRole("combobox", { name: "Filter order status" }).click();
+  await page.getByRole("option", { name: "Completed", exact: true }).click();
+  await completed;
+  await expect(
+    page.getByText("No matching orders", { exact: true }),
+  ).toBeVisible();
+  const open = waitForQuery((params) => params.get("completed") === "false");
+  await page.getByRole("combobox", { name: "Filter order status" }).click();
+  await page.getByRole("option", { name: "Open", exact: true }).click();
+  await open;
+  await expect(rows).toHaveCount(10);
+
+  const [order] = (
+    await (
+      await page.request.get("http://127.0.0.1:4311/orders?limit=1")
+    ).json()
+  ).data;
+  const exact = waitForQuery(
+    (params) => params.get("orderNumber") === order.orderNumber,
+  );
+  await search.fill(`#${order.orderNumber.toLowerCase()}`);
+  await exact;
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(`#${order.orderNumber}`);
+  await search.fill("no-such-order");
+  await expect(
+    page.getByText("No matching orders", { exact: true }),
+  ).toBeVisible();
+  await search.fill("");
+  await expect(rows).toHaveCount(10);
+
+  const highest = waitForQuery(
+    (params) =>
+      params.get("sortBy") === "totalPrice" &&
+      params.get("sortOrder") === "desc",
+  );
+  await page.getByRole("combobox", { name: "Sort orders" }).click();
+  await page.getByRole("option", { name: "Highest value" }).click();
+  await highest;
+  await expect(rows.first()).toContainText("$120.00");
+  const oldest = waitForQuery(
+    (params) =>
+      params.get("sortBy") === "createdAt" && params.get("sortOrder") === "asc",
+  );
+  await page.getByRole("combobox", { name: "Sort orders" }).click();
+  await page.getByRole("option", { name: "Oldest first" }).click();
+  await oldest;
+  const dated = waitForQuery((params) => Boolean(params.get("startDate")));
+  await page.getByRole("combobox", { name: "Filter orders by date" }).click();
+  await page.getByRole("option", { name: "Last 7 days" }).click();
+  const start = new URL((await dated).url()).searchParams.get("startDate")!;
+  expect(Number.isNaN(Date.parse(start))).toBe(false);
+  await expect(rows).toHaveCount(10);
+  const allTime = waitForQuery((params) => !params.has("startDate"));
+  await page.getByRole("combobox", { name: "Filter orders by date" }).click();
+  await page.getByRole("option", { name: "All time", exact: true }).click();
+  // Returning to a fresh cached query needs no request until an explicit refresh.
+  await page.getByRole("button", { name: "Refresh orders" }).click();
+  await allTime;
+});
+
+test("dashboard totals and order exports include more than one server page", async ({
+  page,
+}) => {
+  await login(page);
+  await expect(page.locator(".stat-card").first()).toContainText("$18.00");
+  const [dish] = await (
+    await page.request.get("http://127.0.0.1:4311/menu")
+  ).json();
+  await Promise.all(
+    Array.from({ length: 100 }, () =>
+      page.request.post("http://127.0.0.1:4311/orders", {
+        data: { orderItems: [{ menuItemId: dish._id, quantity: 1 }] },
+      }),
+    ),
+  );
+  await page.reload();
+  await expect(page.locator(".stat-card").first()).toContainText("$1,218.00");
+  await page.getByRole("link", { name: "Orders", exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(10);
+  await expect(page.getByText("1–10 of 101")).toBeVisible();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const csv = await readFile((await (await downloading).path())!, "utf8");
+  expect(csv.trim().split("\r\n")).toHaveLength(102);
+  expect(csv).toContain('"Order number"');
+});
+
 test("validation, persistent session, and logout keep protected data private", async ({
   page,
   context,

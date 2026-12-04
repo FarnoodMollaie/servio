@@ -9,6 +9,8 @@ import { Model, Types } from 'mongoose';
 import { createOrder } from './dtos/create-order.dtos.js';
 import { UpdateOrder } from './dtos/update-order.dtos.js';
 import { MenuService } from '../menu/menu.service.js';
+import { randomBytes } from 'node:crypto';
+import { GetOrdersQueryDto } from './dtos/get-orders-query.dto.js';
 
 @Injectable()
 export class OrdersService {
@@ -17,9 +19,90 @@ export class OrdersService {
     private readonly ordersModel: Model<Orders>,
     private readonly menuService: MenuService,
   ) {}
-  async getAllOrders() {
-    return await this.ordersModel.find().exec();
+
+  async getAllOrders(query: GetOrdersQueryDto) {
+    const {
+      orderNumber,
+      completed,
+      minPrice,
+      maxPrice,
+      startDate,
+      endDate,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      page = 1,
+      limit = 10,
+    } = query;
+
+    // Validate relationships between filters
+    if (
+      minPrice !== undefined &&
+      maxPrice !== undefined &&
+      minPrice > maxPrice
+    ) {
+      throw new BadRequestException('minPrice cannot be greater than maxPrice');
+    }
+
+    if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+      throw new BadRequestException('startDate cannot be after endDate');
+    }
+
+    // Build MongoDB filters
+    const filter: Record<string, unknown> = {};
+
+    if (orderNumber?.trim()) {
+      filter.orderNumber = orderNumber.trim().toUpperCase();
+    }
+
+    if (completed !== undefined) {
+      filter.completed = completed;
+    }
+
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      filter.totalPrice = {
+        ...(minPrice !== undefined && { $gte: minPrice }),
+        ...(maxPrice !== undefined && { $lte: maxPrice }),
+      };
+    }
+
+    if (startDate || endDate) {
+      filter.createdAt = {
+        ...(startDate && { $gte: new Date(startDate) }),
+        ...(endDate && { $lte: new Date(endDate) }),
+      };
+    }
+
+    const allowedSortFields = ['createdAt', 'totalPrice', 'orderNumber'];
+
+    const safeSortBy = allowedSortFields.includes(sortBy)
+      ? sortBy
+      : 'createdAt';
+
+    const sortDirection = sortOrder === 'asc' ? 1 : -1;
+    const skip = (page - 1) * limit;
+
+    const [orders, total] = await Promise.all([
+      this.ordersModel
+        .find(filter)
+        .sort({ [safeSortBy]: sortDirection, _id: 1 })
+        .skip(skip)
+        .limit(limit)
+        .exec(),
+
+      this.ordersModel.countDocuments(filter),
+    ]);
+
+    return {
+      data: orders,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
+
   async createOrder(body: createOrder) {
     // 1. Extract requested menu item IDs
     const ids = body.orderItems.map((item) => item.menuItemId);
@@ -39,7 +122,6 @@ export class OrdersService {
       if (!menuItem) {
         throw new BadRequestException(`Menu item ${item.menuItemId} not found`);
       }
-
       return {
         menuItemId: new Types.ObjectId(item.menuItemId),
         title: menuItem.title,
@@ -54,8 +136,10 @@ export class OrdersService {
       0,
     );
 
+    const orderNumber = randomBytes(6).toString('hex').toUpperCase();
     // 6. Save the actual order structure
     return this.ordersModel.create({
+      orderNumber,
       orderItems,
       totalPrice,
       completed: false,

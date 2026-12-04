@@ -10,11 +10,21 @@ export const orderItemSchema = z.object({
 });
 export const orderSchema = z.object({
   _id: z.string(),
+  orderNumber: z.string().optional(),
   orderItems: z.array(orderItemSchema),
   totalPrice: z.number().finite().nonnegative(),
   completed: z.boolean(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
+});
+export const ordersResponseSchema = z.object({
+  data: z.array(orderSchema),
+  pagination: z.object({
+    total: z.number().int().nonnegative(),
+    page: z.number().int().positive(),
+    limit: z.number().int().positive(),
+    totalPages: z.number().int().nonnegative(),
+  }),
 });
 export const orderFormSchema = z.object({
   orderItems: z

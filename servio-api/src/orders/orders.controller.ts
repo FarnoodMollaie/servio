@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { OrdersService } from './orders.service.js';
@@ -15,6 +16,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { Roles as RolesEnum } from '../user/enums/roles.enum.js';
 import { createOrder } from './dtos/create-order.dtos.js';
 import { UpdateOrder } from './dtos/update-order.dtos.js';
+import { GetOrdersQueryDto } from './dtos/get-orders-query.dto.js';
 
 @Controller('orders')
 export class OrdersController {
@@ -22,8 +24,8 @@ export class OrdersController {
   @UseGuards(AuthGuard, RolesGuard)
   @Roles(RolesEnum.ADMIN, RolesEnum.STAFF)
   @Get()
-  getAllOrders() {
-    return this.orderService.getAllOrders();
+  getAllOrders(@Query() query: GetOrdersQueryDto) {
+    return this.orderService.getAllOrders(query);
   }
   @Post()
   createOrder(@Body() body: createOrder) {

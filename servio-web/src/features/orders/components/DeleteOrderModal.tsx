@@ -18,7 +18,7 @@ export default function DeleteOrderModal({
       title="Delete this order?"
       description={
         "Order " +
-        shortId(order._id) +
+        (order.orderNumber ? `#${order.orderNumber}` : shortId(order._id)) +
         " will be permanently deleted. This also removes it from dashboard totals."
       }
       pending={mutation.isPending}

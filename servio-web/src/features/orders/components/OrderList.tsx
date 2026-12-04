@@ -37,7 +37,9 @@ export default function OrderList({ orders, onEdit, onDelete }: Props) {
             <TableRow hover key={order._id}>
               <TableCell>
                 <button className="order-id" onClick={() => onEdit(order)}>
-                  {shortId(order._id)}
+                  {order.orderNumber
+                    ? `#${order.orderNumber}`
+                    : shortId(order._id)}
                 </button>
                 <span className="cell-secondary">
                   {orderItemCount(order)}{" "}
@@ -71,7 +73,7 @@ export default function OrderList({ orders, onEdit, onDelete }: Props) {
                 <Tooltip title="Edit order">
                   <IconButton
                     size="small"
-                    aria-label={`Edit order ${shortId(order._id)}`}
+                    aria-label={`Edit order ${order.orderNumber ? `#${order.orderNumber}` : shortId(order._id)}`}
                     onClick={() => onEdit(order)}
                   >
                     <EditOutlined fontSize="small" />
@@ -80,7 +82,7 @@ export default function OrderList({ orders, onEdit, onDelete }: Props) {
                 <Tooltip title="Delete order">
                   <IconButton
                     size="small"
-                    aria-label={`Delete order ${shortId(order._id)}`}
+                    aria-label={`Delete order ${order.orderNumber ? `#${order.orderNumber}` : shortId(order._id)}`}
                     onClick={() => onDelete(order)}
                   >
                     <DeleteOutlineRounded fontSize="small" />

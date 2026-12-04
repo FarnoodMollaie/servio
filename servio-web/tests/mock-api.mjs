@@ -1,6 +1,6 @@
 // Isolated test API. Never used by the app or pointed at a real database.
 import { createServer } from "node:http";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 let counter = 100;
 let menu = [];
 let orders = [];
@@ -41,6 +41,7 @@ function reset() {
   orders = [
     {
       _id: id(),
+      orderNumber: "ABCDEF123456",
       completed: false,
       totalPrice: 18,
       orderItems: [
@@ -174,10 +175,45 @@ createServer(async (req, res) => {
           lastName: currentUser.role,
         })
       : send(401, { message: "Authentication required" });
-  if (url.pathname === "/orders" && req.method === "GET")
-    return currentUser
-      ? send(200, orders)
-      : send(401, { message: "Authentication required" });
+  if (url.pathname === "/orders" && req.method === "GET") {
+    if (!currentUser) return send(401, { message: "Authentication required" });
+    const params = url.searchParams;
+    const page = Number(params.get("page") ?? 1);
+    const limit = Number(params.get("limit") ?? 10);
+    const sortBy = params.get("sortBy") ?? "createdAt";
+    const direction = params.get("sortOrder") === "asc" ? 1 : -1;
+    const matches = orders
+      .filter(
+        (order) =>
+          (!params.has("orderNumber") ||
+            order.orderNumber ===
+              params.get("orderNumber").trim().toUpperCase()) &&
+          (!params.has("completed") ||
+            order.completed === (params.get("completed") === "true")) &&
+          (!params.has("minPrice") ||
+            order.totalPrice >= Number(params.get("minPrice"))) &&
+          (!params.has("maxPrice") ||
+            order.totalPrice <= Number(params.get("maxPrice"))) &&
+          (!params.has("startDate") ||
+            new Date(order.createdAt) >= new Date(params.get("startDate"))) &&
+          (!params.has("endDate") ||
+            new Date(order.createdAt) <= new Date(params.get("endDate"))),
+      )
+      .sort((a, b) => {
+        const compared =
+          a[sortBy] < b[sortBy] ? -1 : a[sortBy] > b[sortBy] ? 1 : 0;
+        return compared * direction || a._id.localeCompare(b._id);
+      });
+    return send(200, {
+      data: matches.slice((page - 1) * limit, page * limit),
+      pagination: {
+        total: matches.length,
+        page,
+        limit,
+        totalPages: Math.ceil(matches.length / limit),
+      },
+    });
+  }
   if (url.pathname === "/menu" && req.method === "GET") return send(200, menu);
   const collection = url.pathname.startsWith("/menu") ? menu : orders;
   if (url.pathname.startsWith("/menu") && currentUser?.role !== "admin")
@@ -223,6 +259,7 @@ createServer(async (req, res) => {
         });
       }
       saved = {
+        orderNumber: randomBytes(6).toString("hex").toUpperCase(),
         orderItems: snapshots,
         totalPrice: snapshots.reduce(
           (sum, item) => sum + item.unitPrice * item.quantity,

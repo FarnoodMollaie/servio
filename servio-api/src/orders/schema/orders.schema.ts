@@ -24,9 +24,15 @@ export const OrderItemSchema = SchemaFactory.createForClass(OrderItem);
 
 @Schema({ timestamps: true })
 export class Orders {
+  @Prop({
+    type: String,
+    required: true,
+    unique: true,
+    index: true,
+  })
+  orderNumber!: string;
   @Prop({ type: [OrderItemSchema], required: true })
   orderItems!: OrderItem[];
-
   @Prop({ default: false })
   completed!: boolean;
 

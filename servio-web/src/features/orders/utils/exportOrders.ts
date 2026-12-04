@@ -9,6 +9,7 @@ export function downloadOrders(orders: Order[]) {
   const rows = [
     [
       "Order ID",
+      "Order number",
       "Created at",
       "Items",
       "Item count",
@@ -17,6 +18,7 @@ export function downloadOrders(orders: Order[]) {
     ],
     ...orders.map((order) => [
       order._id,
+      order.orderNumber ?? "",
       order.createdAt ?? "",
       groupItems(order.orderItems)
         .map((item) => `${item.quantity} x ${item.title}`)

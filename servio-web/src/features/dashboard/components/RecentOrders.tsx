@@ -55,7 +55,9 @@ export default function RecentOrders({
                 <TableRow key={order._id} hover>
                   <TableCell>
                     <button className="order-id" onClick={() => onEdit(order)}>
-                      {shortId(order._id)}
+                      {order.orderNumber
+                        ? `#${order.orderNumber}`
+                        : shortId(order._id)}
                     </button>
                   </TableCell>
                   <TableCell className="order-items-cell">

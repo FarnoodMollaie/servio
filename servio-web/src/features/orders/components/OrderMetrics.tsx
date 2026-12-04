@@ -7,7 +7,6 @@ import type { Order } from "../types/order.types";
 import { orderItemCount, orderTotal } from "../utils/orderTotals";
 import { money } from "../../../shared/utils/format";
 export default function OrderMetrics({ orders }: { orders: Order[] }) {
-  const filtered = orders;
   const sum = orders.reduce((total, order) => total + orderTotal(order), 0);
   return (
     <div className="order-metrics">
@@ -17,7 +16,7 @@ export default function OrderMetrics({ orders }: { orders: Order[] }) {
         </span>
         <div>
           <span>Orders in view</span>
-          <strong>{filtered.length}</strong>
+          <strong>{orders.length}</strong>
         </div>
       </div>
       <div>
@@ -25,7 +24,7 @@ export default function OrderMetrics({ orders }: { orders: Order[] }) {
           <PaymentsOutlined />
         </span>
         <div>
-          <span>Total order value</span>
+          <span>Order value on this page</span>
           <strong>{money(sum)}</strong>
         </div>
       </div>
@@ -34,12 +33,9 @@ export default function OrderMetrics({ orders }: { orders: Order[] }) {
           <ShoppingBagOutlined />
         </span>
         <div>
-          <span>Items ordered</span>
+          <span>Items on this page</span>
           <strong>
-            {filtered.reduce(
-              (count, order) => count + orderItemCount(order),
-              0,
-            )}
+            {orders.reduce((count, order) => count + orderItemCount(order), 0)}
           </strong>
         </div>
       </div>
